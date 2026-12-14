@@ -110,7 +110,7 @@ blocks(state, rest) -> (state, rest)
 padded : (List(U8), Nat) -> List(U8)
 padded(rest, length) -> (
   noughts = (119 - length % 64) % 64
-  rest.append(0x80).concat(List.repeat(0, noughts)).concat(length_bytes(U64.of_nat(length * 8)))
+  [*rest, 0x80, *List.repeat(0, noughts), *length_bytes(U64.of_nat(length * 8))]
 )
 expect padded([], 0).len() == 64
 expect padded(List.repeat(0x61, 55), 55).len() == 64
