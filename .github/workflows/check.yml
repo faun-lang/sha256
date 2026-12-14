@@ -1,0 +1,31 @@
+# Runs the library's expectations, and its examples', on every pull request
+# and on main.
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/faun
+      - run: faun test src/sha256.fn
+      - run: for example in examples/*.fn; do faun test "$example"; done
+      # FIPS 180-4's last message, a million a's, and inputs either side of a
+      # block, of the padding's edge and of stream.fn's 64 KiB reads, all too
+      # long for the expectations: both examples, built, agree with sha256sum.
+      - run: |
+          faun build --output=basic examples/basic.fn
+          faun build --output=stream examples/stream.fn
+          head -c 1000000 /dev/zero | tr '\0' a > input
+          test "$(./stream < input)" = cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0
+          for length in 0 1 55 56 63 64 65 119 120 128 1000 65535 65536 65537 65600 3000017; do
+            head -c "$length" /dev/urandom > input
+            digest=$(sha256sum < input | cut -d' ' -f1)
+            test "$(./basic < input)" = "$digest  -" || { echo "basic, $length bytes"; exit 1; }
+            test "$(./stream < input)" = "$digest" || { echo "stream, $length bytes"; exit 1; }
+          done
