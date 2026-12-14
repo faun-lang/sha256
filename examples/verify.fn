@@ -1,0 +1,30 @@
+# Checks standard input against the SHA-256 digest given as the argument, as
+# `sha256sum --check` does: prints `OK` and finishes with status 0 where they
+# match, and prints `FAILED` and finishes with status 1 where they don't.
+
+package {
+  uses: {
+    sha256: "../src/sha256"
+  }
+}
+
+import std.host {Host}
+import sha256 {sha256}
+
+# Returns whether the input's digest is the one the arguments give, as hex,
+# after the program's own name.
+matches : (List(List(U8)), List(U8)) -> Bool
+matches([_, expected], input) -> Str.from_utf8(expected) == Ok(sha256(input).to_hex())
+matches(_, _) -> False
+expect matches([[], "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad".to_utf8()], "abc".to_utf8())
+expect !matches([[], "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad".to_utf8()], "abd".to_utf8())
+expect !matches([[]], "abc".to_utf8())
+
+main! : Host => []
+main!(host) -> (
+  input = host.stdin.read_to_end!()
+  input is Ok(bytes) else return host.exit!(2)
+  matched = matches(host.args, bytes)
+  wrote = host.println!(if matched then "OK" else "FAILED")
+  host.exit!(if matched & wrote.is_ok() then 0 else 1)
+)
