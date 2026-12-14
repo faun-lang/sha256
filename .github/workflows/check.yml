@@ -15,12 +15,17 @@ jobs:
       - uses: ./.github/actions/faun
       - run: faun test src/sha256.fn
       - run: for example in examples/*.fn; do faun test "$example"; done
+      - run: faun docs src/sha256.fn -o site --deny-warnings
       # FIPS 180-4's last message, a million a's, and inputs either side of a
       # block, of the padding's edge and of stream.fn's 64 KiB reads, all too
       # long for the expectations: both examples, built, agree with sha256sum.
+      # verify.fn, built, passes a matching digest and fails another.
       - run: |
           faun build --output=basic examples/basic.fn
           faun build --output=stream examples/stream.fn
+          faun build --output=verify examples/verify.fn
+          printf abc | ./verify ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+          ! printf abd | ./verify ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
           head -c 1000000 /dev/zero | tr '\0' a > input
           test "$(./stream < input)" = cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0
           for length in 0 1 55 56 63 64 65 119 120 128 1000 65535 65536 65537 65600 3000017; do

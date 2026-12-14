@@ -18,29 +18,38 @@ package {}
 
 export {Sha256, Digest, sha256}
 
-# The SHA-256 digest of `message`. `Sha256` takes one in pieces.
+# Computes the SHA-256 digest of a message.
+#
+# Takes time proportional to the message's length. See also `Sha256`, which
+# takes a message in pieces.
 sha256 : List(U8) -> Digest
 sha256(message) -> Sha256.empty.update(message).digest()
 expect sha256("abc".to_utf8()).to_hex() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
 expect sha256([]).to_hex() == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
-# A SHA-256 digest: 32 bytes. Only hashing makes one, so a `Digest` is
-# never the wrong length, nor mistaken for other bytes. Two digests are
-# equal where their bytes are, and a digest prints as its hex.
+# A SHA-256 digest: 32 bytes.
+#
+# Only hashing makes one, so a `Digest` is never the wrong length, nor
+# mistaken for other bytes. Two digests are equal where their bytes are, and
+# a digest prints as its hex.
 Digest : List(U8).(
-  # The digest's 32 bytes, in the order FIPS 180-4 writes them: each word
-  # of the state most significant byte first.
+  # Returns the digest's 32 bytes.
+  #
+  # They are in the order FIPS 180-4 writes them: each word of the state,
+  # most significant byte first.
   to_bytes : Digest -> List(U8)
   to_bytes(Digest(bytes)) -> bytes
   expect sha256("abc".to_utf8()).to_bytes().take(4) == [0xba, 0x78, 0x16, 0xbf]
   expect sha256("abc".to_utf8()).to_bytes().len() == 32
 
-  # The digest as 64 lowercase hex digits, as `sha256sum` prints it.
+  # Returns the digest as 64 lowercase hex digits, as `sha256sum` prints it.
   to_hex : Digest -> Str
   to_hex(Digest(bytes)) -> Str.hex(bytes)
   expect sha256([]).to_hex() == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  expect sha256("abc".to_utf8()).to_hex().len() == 64
 
-  # The digest as `"${digest}"` writes it: its hex.
+  # Returns the digest's hex, as `to_hex` does, so a digest interpolated into
+  # text writes its hex.
   to_str : Digest -> Str
   to_str(digest) -> digest.to_hex()
   expect (
@@ -48,8 +57,11 @@ Digest : List(U8).(
     "${digest}" == digest.to_hex()
   )
 
+  # Returns whether two digests have the same bytes.
   equals : (Digest, Digest) -> Bool
 
+  # Feeds the digest to a hasher, so a digest can key a `Map` or a
+  # `Set`.
   hash_into : (Digest, h) -> h where Hasher(h)
 )
 
@@ -57,13 +69,16 @@ expect sha256("abc".to_utf8()) == Sha256.empty.update("ab".to_utf8()).update("c"
 expect sha256("abc".to_utf8()) != sha256("abd".to_utf8())
 expect Set.of_list([sha256("abc".to_utf8()), sha256([]), sha256("abc".to_utf8())]).len() == 2
 
-# A SHA-256 part way through a message: the state after its whole blocks,
-# the bytes since the last whole block, fewer than 64, and how many bytes
-# it has been given in all.
+# A SHA-256 part way through a message, which takes the message in pieces.
+#
+# It holds the state after the message's whole blocks, the bytes since the
+# last whole block, fewer than 64, and how many bytes it has been given in
+# all, so a message of any size is hashed without being stored.
 Sha256 : {state: State, pending: List(U8), length: Nat}.(
-  # The SHA-256 of no bytes yet: FIPS 180-4's initial state, the first
-  # 32 bits of the fractional parts of the square roots of the first eight
-  # primes.
+  # The hasher of no bytes yet.
+  #
+  # Its state is FIPS 180-4's initial one: the first 32 bits of the
+  # fractional parts of the square roots of the first eight primes.
   empty : Sha256
   empty = Sha256({
     state: (0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19),
@@ -72,17 +87,23 @@ Sha256 : {state: State, pending: List(U8), length: Nat}.(
   })
   expect Sha256.empty.digest() == sha256([])
 
-  # `hasher` with `bytes` taken in after what it has been given. It is a
-  # value like any other, so the one it was made from is unchanged.
+  # Returns the hasher with the bytes taken in after what it has been given.
+  #
+  # The hasher it was called on is unchanged, so two messages that share a
+  # prefix can share the hasher that took it. Pieces may end anywhere in a
+  # block. Takes time proportional to the bytes' length.
   update : (Sha256, List(U8)) -> Sha256
   update(Sha256({state, pending, length}), bytes) -> (
     (next, rest) = blocks(state, pending.concat(bytes))
     Sha256({state: next, pending: rest, length: length + bytes.len()})
   )
   expect Sha256.empty.update("a".to_utf8()).update("bc".to_utf8()).digest() == sha256("abc".to_utf8())
+  expect Sha256.empty.update([]).digest() == sha256([])
 
-  # The digest of every byte given. `hasher` is left as it was, so more
-  # may be given after, and a digest taken again.
+  # Returns the digest of every byte given so far.
+  #
+  # The hasher is unchanged, so more bytes may be given after, and a digest
+  # taken again.
   digest : Sha256 -> Digest
   digest(Sha256({state, pending, length})) -> (
     (done, _) = blocks(state, padded(pending, length))

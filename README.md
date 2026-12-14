@@ -7,9 +7,18 @@ at once or a piece at a time.
 ```ruby
 import sha256 {Sha256, sha256}
 
+# A whole message at once, as 64 hex digits.
 expect sha256("abc".to_utf8()).to_hex()
   == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-expect Sha256.empty.update("ab".to_utf8()).update("c".to_utf8()).digest() == sha256("abc".to_utf8())
+
+# The same message in pieces. A hasher is a value, so a shared prefix is
+# hashed once.
+prefix = Sha256.empty.update("ab".to_utf8())
+expect prefix.update("c".to_utf8()).digest() == sha256("abc".to_utf8())
+expect prefix.update("d".to_utf8()).digest() == sha256("abd".to_utf8())
+
+# Digests compare by their bytes and can key a `Map` or a `Set`.
+expect Set.of_list([sha256("abc".to_utf8()), sha256("abc".to_utf8())]).len() == 1
 ```
 
 The API and its `expect` examples are in [`src/sha256.fn`](src/sha256.fn).
@@ -18,7 +27,7 @@ check workflow hashes the standard's last message, a million a's, with the
 examples built, and inputs of lengths either side of a block against
 `sha256sum`.
 
-## Using it
+## How to add to your project
 
 Each [release](https://github.com/faun-lang/sha256/releases)'s notes give
 the line to add to your package's `uses`.
@@ -26,7 +35,9 @@ the line to add to your package's `uses`.
 ## Releasing
 
 Push a version tag. The release workflow tests the library, bundles it,
-and publishes the bundle on the tag's release.
+publishes the bundle on the tag's release, and publishes the documentation
+that `faun docs` writes to GitHub Pages, at
+https://faun-lang.github.io/sha256/.
 
 Versions follow semver as Faun reads it for 0.x: a breaking change bumps
 the minor version, anything else (a new function, a fix, a documentation
@@ -97,8 +108,17 @@ printf abc | faun run examples/basic.fn
 
 [`examples/stream.fn`](examples/stream.fn) prints the same, reading its
 input 64 KiB at a time, so a file of any size is hashed without storing
-it all.
+it all:
 
-## License
+```sh
+faun build --output=sha256 examples/stream.fn
+./sha256 < big.iso
+```
 
-[Zero-Clause BSD](LICENSE).
+[`examples/verify.fn`](examples/verify.fn) checks its input against a
+published digest, as `sha256sum --check` does, printing `OK` and
+finishing with status 0, or `FAILED` with status 1:
+
+```sh
+faun run examples/verify.fn ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad < message
+```
