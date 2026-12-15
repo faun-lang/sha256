@@ -131,7 +131,7 @@ blocks(state, rest) -> (state, rest)
 padded : (List(U8), Nat) -> List(U8)
 padded(rest, length) -> (
   noughts = (119 - length % 64) % 64
-  [*rest, 0x80, *List.repeat(0, noughts), *length_bytes(U64.of_nat(length * 8))]
+  [*rest, 0x80, *List.repeat(0, noughts), *length_bytes(U64.wrap(length * 8))]
 )
 expect padded([], 0).len() == 64
 expect padded(List.repeat(0x61, 55), 55).len() == 64
@@ -238,7 +238,7 @@ expect sha256(
 
 # Pieces may end anywhere in a block, and give the whole message's digest.
 expect (
-  message = List.range(300).map(U8.of_nat)
+  message = List.range(300).map(U8.wrap)
   [0, 1, 55, 56, 63, 64, 65, 127, 128, 129, 299, 300].all(|n|
     Sha256.empty.update(message.take(n)).update(message.drop(n)).digest() == sha256(message))
 )
