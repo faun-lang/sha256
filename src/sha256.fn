@@ -225,16 +225,16 @@ constants = [
 # FIPS 180-4's examples: one block, and a message of 448 bits, which
 # leaves no room for its length and so takes two.
 expect sha256("abc".to_utf8()).to_hex() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-expect sha256("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq".to_utf8()).to_hex()
-  == "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
+expect sha256("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq".to_utf8()).to_hex() ==
+  "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
 
 # A message of 896 bits. FIPS 180-4's last example, a million a's, is
 # too long for the interpreter the test suite asks expectations with:
 # the check workflow feeds it to `examples/stream.fn`, built.
 expect sha256(
   "abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu"
-    .to_utf8()).to_hex()
-  == "cf5b16a778af8380036ce59e7b0492370b249b11e8f07a51afac45037afee9d1"
+    .to_utf8()).to_hex() ==
+  "cf5b16a778af8380036ce59e7b0492370b249b11e8f07a51afac45037afee9d1"
 
 # Pieces may end anywhere in a block, and give the whole message's digest.
 expect (
