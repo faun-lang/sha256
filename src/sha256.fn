@@ -48,15 +48,6 @@ Digest : List(U8).(
   expect sha256([]).to_hex() == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   expect sha256("abc".to_utf8()).to_hex().len() == 64
 
-  # Returns the digest's hex, as `to_hex` does, so a digest interpolated into
-  # text writes its hex.
-  to_str : Digest -> Str
-  to_str(digest) -> digest.to_hex()
-  expect (
-    digest = sha256("abc".to_utf8())
-    "${digest}" == digest.to_hex()
-  )
-
   # Returns whether two digests have the same bytes.
   equals : (Digest, Digest) -> Bool
 
