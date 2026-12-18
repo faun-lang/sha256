@@ -131,7 +131,7 @@ expect padded("abc".to_utf8(), 3).drop(60) == [0, 0, 0, 24]
 
 length_bytes : U64 -> List(U8)
 length_bytes(bits) -> (
-  (a, b, c, d, e, f, g, h) = bits.le_bytes()
+  (a, b, c, d, e, f, g, h) = bits.to_le_bytes()
   [h, g, f, e, d, c, b, a]
 )
 
@@ -173,7 +173,7 @@ expect block_words([1, 2, 3, 4, 0x80, 0, 0, 0]) == [0x01020304, 0x80000000]
 
 word_bytes : U32 -> List(U8)
 word_bytes(word) -> (
-  (a, b, c, d) = word.le_bytes()
+  (a, b, c, d) = word.to_le_bytes()
   [d, c, b, a]
 )
 expect word_bytes(0x01020304) == [1, 2, 3, 4]
